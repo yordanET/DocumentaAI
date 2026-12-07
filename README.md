@@ -9,7 +9,7 @@ El `docker-compose.yml` despliega solo frontend y backend. MySQL debe estar desp
 1. Crea una aplicacion **Docker Compose** en Dokploy para este repositorio y usa la raiz del repositorio como directorio Compose.
 2. En **Environment**, configura las variables listadas en `.env.example` con los valores reales. El Compose no usa `env_file` ni requiere que exista `backend/.env`; las variables del panel se inyectan al backend al crear el contenedor.
 3. Conecta MySQL a la red Docker externa `dokploy-network` y usa `DB_HOST=dump-dump-lgz0gc` (o el alias DNS real del contenedor visible en esa red). Si Dokploy usa otro nombre de red, establece `DOKPLOY_NETWORK_NAME` con ese nombre. No uses `localhost` ni `127.0.0.1` para una base en otro contenedor.
-4. En Dokploy > Domains, asigna `dump.innovationunamba.tech` al servicio `frontend`, puerto de contenedor `80`, y `dumpbackend.innovationunamba.tech` al servicio `backend`, puerto `3000`. Habilita HTTPS y confirma que ambos dominios apunten al servidor Dokploy.
+4. En Dokploy > Domains, asigna `dump.innovationunamba.tech` al servicio `frontend`, puerto de contenedor `80`, y `dumpbackend.innovationunamba.tech` al servicio `backend`, puerto `3002`. Habilita HTTPS y confirma que ambos dominios apunten al servidor Dokploy.
 5. Configura `PUBLIC_SITE_URL`, `FRONTEND_URL` y `CORS_ORIGIN` con `https://dump.innovationunamba.tech`, y `PUBLIC_API_URL` con `https://dumpbackend.innovationunamba.tech/api`.
 6. Despliega y comprueba `https://dump.innovationunamba.tech/health` y `https://dumpbackend.innovationunamba.tech/health`.
 

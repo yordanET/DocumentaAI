@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     environment:
       NODE_ENV: production
-      PORT: "3000"
+      PORT: "3002"
       DB_HOST: ${DB_HOST:?Define DB_HOST with the MySQL hostname reachable from Dokploy}
       DB_PORT: ${DB_PORT:-3306}
       DB_USER: ${DB_USER:?Define DB_USER}
@@ -33,14 +33,14 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN to the public frontend origin}
       FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL to the public frontend URL}
     expose:
-      - "3000"
+      - "3002"
     restart: unless-stopped
     healthcheck:
       test:
         - CMD
         - node
         - -e
-        - "require('http').get('http://127.0.0.1:3000/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+        - "require('http').get('http://127.0.0.1:3002/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
       interval: 30s
       timeout: 5s
       retries: 3
