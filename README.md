@@ -1,55 +1,41 @@
 # DocumentaAI
 
-Aplicación con frontend Astro/React/Tailwind, API Express y MySQL externo. Los documentos se almacenan mediante el driver configurado en el backend (Cloudinary en el despliegue recomendado); Gemini se invoca exclusivamente desde el backend.
+Aplicacion con frontend Astro/React, API Express y MySQL externo. Gemini y las credenciales de almacenamiento se usan exclusivamente desde el backend.
 
-## Arquitectura de producción
+## Despliegue en Dokploy
 
-```text
-Navegador -- HTTP :3002 --> frontend (Nginx, estáticos + /api proxy)
-                                  |
-                                  +--> backend:3000 (red Docker privada)
-                                            |
-                                            +--> MySQL externo
-                                            +--> Cloudinary / Gemini / SMTP
-```
+El `docker-compose.yml` despliega solo frontend y backend. MySQL debe estar desplegado por separado.
 
-Compose contiene solo `frontend` y `backend`. MySQL no se ejecuta en Docker y no hay un puerto publicado para Express; el único puerto público del Compose es `3002`.
+1. Crea una aplicacion **Docker Compose** en Dokploy para este repositorio y usa la raiz del repositorio como directorio Compose.
+2. En **Environment**, configura las variables listadas en `.env.example` con los valores reales. El Compose no usa `env_file` ni requiere que exista `backend/.env`; las variables del panel se inyectan al backend al crear el contenedor.
+3. Conecta MySQL a la red Docker externa `dokploy-network` y usa `DB_HOST=dump-dump-lgz0gc` (o el alias DNS real del contenedor visible en esa red). Si Dokploy usa otro nombre de red, establece `DOKPLOY_NETWORK_NAME` con ese nombre. No uses `localhost` ni `127.0.0.1` para una base en otro contenedor.
+4. En Dokploy > Domains, asigna `dump.innovationunamba.tech` al servicio `frontend`, puerto de contenedor `80`, y `dumpbackend.innovationunamba.tech` al servicio `backend`, puerto `3000`. Habilita HTTPS y confirma que ambos dominios apunten al servidor Dokploy.
+5. Configura `PUBLIC_SITE_URL`, `FRONTEND_URL` y `CORS_ORIGIN` con `https://dump.innovationunamba.tech`, y `PUBLIC_API_URL` con `https://dumpbackend.innovationunamba.tech/api`.
+6. Despliega y comprueba `https://dump.innovationunamba.tech/health` y `https://dumpbackend.innovationunamba.tech/health`.
 
-## Requisitos
+### Variables
 
-- Docker Engine y Docker Compose V2 en el VPS.
-- Puerto TCP `3002` permitido en el firewall de Hostinger si se accederá directamente por ese puerto.
-- Un servidor MySQL accesible desde el VPS, con el esquema de la aplicación ya creado y un usuario con permisos limitados a esa base.
-- Credenciales válidas para los servicios que se usen (JWT, Cloudinary, Gemini y SMTP), configuradas únicamente en `backend/.env`.
-- Para desarrollo local: Node.js `20.16+` de la rama 20 para backend y Node.js 24 para frontend, más MySQL accesible.
+`.env.example` es una plantilla, no contiene valores validos de produccion. No guardes credenciales en Git. Configura las variables en el panel Environment de Dokploy.
 
-## Variables de entorno
+- **MySQL:** `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y opcionalmente `DB_CONNECTION_LIMIT`. La aplicacion y su esquema deben existir antes de arrancar la API.
+- **JWT:** `JWT_SECRET` debe ser aleatorio y tener al menos 32 caracteres. Genera uno con `openssl rand -base64 48`; no lo guardes en Git ni uses una clave de ejemplo.
+- **Archivos:** `STORAGE_DRIVER=cloudinary` requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`. No uses almacenamiento local en contenedores efimeros. Netlify Blobs solo es una alternativa si sus credenciales estan configuradas.
+- **IA:** configura `GEMINI_API_KEY` para habilitar la generacion.
+- **Correo:** configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM` para recuperar y verificar cuentas.
+- **Origen web:** `PUBLIC_SITE_URL`, `FRONTEND_URL` y `CORS_ORIGIN` deben coincidir con el dominio HTTPS del frontend. Si se aceptan varios origenes, separalos con comas en `CORS_ORIGIN`.
+- **Red:** `DOKPLOY_NETWORK_NAME` identifica una red Docker externa existente y compartida con MySQL; por defecto es `dokploy-network`. Confirma en Dokploy que la base de datos está conectada a esa red.
 
-### Compose y Astro
+`PUBLIC_API_URL` es una variable pública de compilación del frontend; reconstruye la imagen después de cambiarla. El navegador usa el dominio API dedicado. Nginx también conserva `/api` como proxy y `/health` para la comprobación del frontend.
 
-El `.env` de la raíz controla puerto, base de datos, orígenes permitidos y valores públicos de compilación. Parte de `.env.example` y sustituye los valores locales por los de tu entorno. No pongas secretos en este archivo: `PUBLIC_*` termina incluido en el JavaScript del navegador.
+El Compose no expone puertos del host. Dokploy publica frontend y backend mediante su proxy HTTPS; MySQL permanece accesible solo por la red privada compartida. No abras el puerto MySQL publicamente.
 
-| Variable | Uso | Valor de ejemplo |
-|---|---|---|
-| `FRONTEND_PORT` | Puerto publicado en el servidor | `3002` |
-| `DB_HOST` | Host MySQL visto desde el contenedor | `host.docker.internal` |
-| `DB_PORT` | Puerto MySQL | `3306` |
-| `CORS_ORIGIN` | Orígenes web permitidos, separados por coma | `http://localhost:3002` |
-| `FRONTEND_URL` | URL base usada por correos/enlaces | `http://localhost:3002` |
-| `PUBLIC_API_URL` | API compilada en el cliente web | `/api` |
-| `PUBLIC_SITE_URL` | URL pública del sitio | `http://localhost:3002` |
+### Si la base de datos es otro servicio de Dokploy
 
-El frontend local conserva su `frontend/.env` y puede llamar al backend de desarrollo en `http://localhost:3000/api`. En Docker, `PUBLIC_API_URL=/api` hace que el navegador use el mismo origen y Nginx reenvíe las llamadas a Express.
-
-### Backend
-
-Compose carga las variables sensibles desde `backend/.env`. Se conserva ese archivo y no se copia dentro de la imagen. Si falta, crea uno desde `backend/.env.example` sin reemplazar un archivo existente. Configura allí `JWT_SECRET`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `STORAGE_DRIVER` y las credenciales aplicables de Cloudinary, Gemini, Netlify Blobs y SMTP. En producción `DEV_EMAIL_LOG` debe ser `false`.
-
-Compose establece `NODE_ENV=production`, `PORT=3000`, `DB_HOST`, `DB_PORT`, `CORS_ORIGIN` y `FRONTEND_URL`. Las otras variables continúan viniendo de `backend/.env`.
+El backend de DocumentaAI y MySQL deben compartir una red Docker externa. Configura `DOKPLOY_NETWORK_NAME` con esa red si no se llama `dokploy-network`, conecta MySQL a ella y usa como `DB_HOST` el nombre de servicio o alias de red de MySQL. Confirma el nombre DNS visible en Dokploy antes de desplegar.
 
 ## Desarrollo local
 
-Usa dos terminales, una por aplicación:
+Requiere Docker Compose V2, o Node.js `20.16+` para backend y Node.js 24 para frontend.
 
 ```powershell
 cd backend
@@ -65,53 +51,23 @@ npm ci
 npm run dev
 ```
 
-El backend necesita MySQL disponible y la configuración correspondiente en `backend/.env`. Astro inicia en el puerto `3002`; el frontend de desarrollo usa `PUBLIC_API_URL` de `frontend/.env`, normalmente `http://localhost:3000/api`. Comprobación del backend: `http://localhost:3000/health`.
+Para desarrollo local, usa el `.env` de la raiz para ambos proyectos. Configura `DB_HOST=127.0.0.1`, `STORAGE_DRIVER=local`, `CORS_ORIGIN=http://localhost:3002`, `FRONTEND_URL=http://localhost:3002`, `PUBLIC_API_URL=http://localhost:3000/api` y `PUBLIC_SITE_URL=http://localhost:3002`. El backend y Astro leen ese mismo archivo; `FRONTEND_PORT` controla el puerto local del frontend. No uses el URL de API local en el despliegue de Dokploy.
 
-## Despliegue en Hostinger VPS
-
-1. Instala Docker Engine y el plugin Docker Compose V2; clona el repositorio en el VPS.
-2. Crea `backend/.env` desde `backend/.env.example` únicamente si aún no existe. Completa credenciales reales en el VPS; no las añadas a Git ni a los Dockerfiles.
-3. Configura el `.env` de la raíz (puedes usar `.env.example` como plantilla):
-   - MySQL instalado en el mismo VPS: `DB_HOST=host.docker.internal`. Compose agrega `host.docker.internal:host-gateway`.
-   - MySQL en otro servidor: establece `DB_HOST` a su IP privada o nombre DNS y `DB_PORT` al puerto configurado.
-   - Cambia `CORS_ORIGIN`, `FRONTEND_URL` y `PUBLIC_SITE_URL` por el origen/dominio real, por ejemplo `https://documenta.ejemplo.com`. Mantén `PUBLIC_API_URL=/api`.
-   - Conserva `FRONTEND_PORT=3002` si ese es el puerto asignado.
-4. Verifica la conexión MySQL desde la red de Docker antes de iniciar. El usuario MySQL debe permitir conexiones desde la IP/red privada Docker del VPS. Para una base en el mismo VPS, ajusta `bind-address` y los permisos de usuario para aceptar solo la interfaz/subred Docker necesaria. No abras `3306` a Internet ni publiques ese puerto desde Compose.
-5. Valida y construye/inicia:
+## Validacion
 
 ```bash
 docker compose config --quiet
-docker compose up -d --build
+docker compose build
+docker compose up -d
 docker compose ps
 docker compose logs --tail=100
 ```
 
-Abre `http://IP_DEL_VPS:3002`. El healthcheck del backend requiere que Express inicie y valide conexión a MySQL; el frontend espera a que el backend esté saludable. Comprueba la respuesta integrada en `http://IP_DEL_VPS:3002/health`: Nginx la reenvía al backend sin publicar el puerto 3000.
-
-### Ciclo de actualización
-
-```bash
-git pull
-docker compose up -d --build
-docker compose ps
-docker compose logs -f
-```
-
-Para detener los contenedores: `docker compose down`. Esto no elimina la base MySQL externa. Para reiniciar: `docker compose restart`. No ejecutes comandos que borren volúmenes o datos de MySQL.
-
-## Dominio y HTTPS
-
-Para una prueba se puede usar directamente `IP:3002`. Para producción, apunta un dominio al VPS y configura HTTPS con un proxy inverso del host (por ejemplo, Nginx/Caddy ya administrado en el servidor) que reenvíe el tráfico TLS al puerto `3002`. En ese caso limita el acceso público a `3002` a ese proxy o a la red local, si tu arquitectura lo permite. Actualiza `CORS_ORIGIN`, `FRONTEND_URL` y `PUBLIC_SITE_URL` con el dominio HTTPS y vuelve a construir el frontend. El Compose incluido no añade un terminador TLS ni servicios adicionales.
-
-## Validación y límites
-
-El backend expone `/health` internamente y realiza `SELECT 1` a MySQL durante el arranque. La API usa JWT Bearer; el cliente guarda la sesión en el navegador, no se depende de cookies cross-site. En producción Express confía en un proxy inmediato para leer correctamente IP/protocolo reenviados por Nginx.
-
-Ejecuta comprobaciones locales:
+Comprobaciones del codigo:
 
 ```bash
 cd backend && npm test && npm run check
-cd ../frontend && npm run check:static && npm run build
+cd ../frontend && npm run check && npm run check:static && npm run build
 ```
 
-La construcción de Compose necesita Docker disponible y credenciales/servicios válidos para arrancar la aplicación. La persistencia de documentos depende del driver configurado: se recomienda Cloudinary para producción; el almacenamiento local del contenedor no se comparte ni se respalda al recrear contenedores.
+El backend comprueba la conectividad MySQL (`SELECT 1`) antes de iniciar. El healthcheck de backend depende de que esa conexion funcione. Los archivos persistentes dependen de Cloudinary (o del driver remoto configurado), no del filesystem efimero del contenedor.

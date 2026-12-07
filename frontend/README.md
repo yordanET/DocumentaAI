@@ -22,17 +22,17 @@ Frontend real para el backend existente `backend-documentos-node20` con Express 
    npm install
    ```
 
-4. Crea tu entorno copiando `.env.example`:
+4. Si aun no existe, crea el `.env` general desde la raiz del repositorio:
 
    ```powershell
-   Copy-Item .env.example .env
+   if (!(Test-Path ..\.env)) { Copy-Item ..\.env.example ..\.env }
    ```
 
-5. Comprueba `.env`:
+5. Comprueba en `..\.env`:
 
    ```env
    PUBLIC_API_URL=http://localhost:3000/api
-   PUBLIC_SITE_URL=http://localhost:4321
+   PUBLIC_SITE_URL=http://localhost:3002
    ```
 
 6. Arranca Express/MySQL en **otra terminal** desde la carpeta del backend:
@@ -49,7 +49,7 @@ Frontend real para el backend existente `backend-documentos-node20` con Express 
    npm run dev
    ```
 
-   Abre **http://localhost:4321**. El dashboard privado se abre desde `/app` después de iniciar sesión.
+   Abre la URL local indicada por `FRONTEND_PORT` en `..\.env` (por defecto, **http://localhost:3002**). El dashboard privado se abre desde `/app` después de iniciar sesión.
 
 8. Comprueba el build para publicar:
 
@@ -65,7 +65,7 @@ Frontend real para el backend existente `backend-documentos-node20` con Express 
 Astro **no se conecta directamente a MySQL**. MySQL se queda en tu Express; Astro usa su API HTTP a través de `PUBLIC_API_URL`.
 
 - Tu Express debe escuchar en `http://localhost:3000`.
-- Habilita `http://localhost:4321` en `CORS_ORIGIN` del backend (reinicia Express al cambiar `.env`).
+- Habilita la URL local del frontend en `CORS_ORIGIN` de `..\.env` (reinicia Express al cambiar `.env`).
 - Conserva la base `sistema_documentos` y las 8 tablas que ya implementaste.
 - Comprueba que la tabla `usuarios` tenga `correo_recuperacion` y `correo_recuperacion_verificado_en`; de otro modo el registro fallará con `ER_BAD_FIELD_ERROR` (ocurrió anteriormente en tu proyecto).
 - El frontend no inventa integración con Google: no aparece “Continuar con Google” porque tu backend no tiene OAuth.

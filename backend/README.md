@@ -8,7 +8,7 @@ Proyecto para **generación de documentos y contratos con IA**, siguiendo las ca
 
 ```text
 backend-documentos-node20/
-├─ config/             # Variables .env, Cloudinary y pool de MySQL
+├─ config/             # Configuración, Cloudinary y pool de MySQL
 ├─ model/              # Validación de entradas y esquemas JSON
 ├─ repository/         # SOLO consultas SQL / transacciones
 ├─ service/            # Reglas de negocio, almacenamiento, Gemini, SMTP
@@ -23,8 +23,9 @@ backend-documentos-node20/
 ├─ app.js              # Configuración de Express
 ├─ server.js           # Arranque del servidor
 ├─ package.json
-└─ .env.example
 ```
+
+Las variables de backend se leen desde el `.env` de la raiz del repositorio.
 
 Flujo de llamadas: `route -> controller -> service -> repository -> MySQL`. Los servicios pueden acceder a `AlmacenamientoService`, `GeminiService` o `CorreoService`; los controladores **no contienen SQL**.
 
@@ -37,10 +38,10 @@ Flujo de llamadas: `route -> controller -> service -> repository -> MySQL`. Los 
 ```powershell
 node -v
 npm install
-Copy-Item .env.example .env
+if (!(Test-Path ..\.env)) { Copy-Item ..\.env.example ..\.env }
 ```
 
-4. Edita `.env`. Cambia el usuario y contraseña MySQL y coloca un `JWT_SECRET` aleatorio de **al menos 32 caracteres** (généralo con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). `STORAGE_DRIVER=local` permite probar archivos localmente sin Netlify.
+4. Edita `..\.env`. Cambia el usuario y contraseña MySQL y coloca un `JWT_SECRET` aleatorio de **al menos 32 caracteres** (généralo con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). `STORAGE_DRIVER=local` permite probar archivos localmente sin Netlify.
 5. Inicia:
 
 ```powershell

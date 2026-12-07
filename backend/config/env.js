@@ -1,4 +1,7 @@
-require('dotenv').config();
+const dotenv = require('dotenv');
+const path = require('node:path');
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -36,7 +39,7 @@ const env = {
 };
 
 function validateEnv() {
-  if (env.jwtSecret.length < 32 || env.jwtSecret.startsWith('CAMBIAR_')) throw new Error('Configura JWT_SECRET con al menos 32 caracteres en .env');
+  if (env.jwtSecret.length < 32 || env.jwtSecret.startsWith('CAMBIAR_')) throw new Error('Configura JWT_SECRET con al menos 32 caracteres en las variables de entorno');
   if (!['local', 'netlify', 'cloudinary'].includes(env.storageDriver)) throw new Error('STORAGE_DRIVER inválido');
   if (env.storageDriver === 'netlify' && (!env.netlifySiteId || !env.netlifyToken)) {
     throw new Error('STORAGE_DRIVER=netlify requiere NETLIFY_SITE_ID y NETLIFY_API_TOKEN');
