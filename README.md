@@ -25,7 +25,7 @@ El `docker-compose.yml` despliega solo frontend y backend. MySQL debe estar desp
 - **Origen web:** `PUBLIC_SITE_URL`, `FRONTEND_URL` y `CORS_ORIGIN` deben coincidir con el dominio HTTPS del frontend. Si se aceptan varios origenes, separalos con comas en `CORS_ORIGIN`.
 - **Red:** `DOKPLOY_NETWORK_NAME` identifica una red Docker externa existente y compartida con MySQL; por defecto es `dokploy-network`. Confirma en Dokploy que la base de datos está conectada a esa red.
 
-`PUBLIC_API_URL` es una variable pública de compilación del frontend; reconstruye la imagen después de cambiarla. El navegador usa el dominio API dedicado. Nginx también conserva `/api` como proxy y `/health` para la comprobación del frontend.
+`PUBLIC_API_URL` es una variable pública de compilación del frontend; reconstruye la imagen después de cambiarla. El navegador usa el dominio API dedicado. Nginx conserva `/api` como proxy y responde `/health` localmente para comprobar el frontend; el backend tiene su propio healthcheck.
 
 El Compose no expone puertos del host. Dokploy publica frontend y backend mediante su proxy HTTPS; MySQL permanece accesible solo por la red privada compartida. No abras el puerto MySQL publicamente.
 
